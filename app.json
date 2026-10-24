@@ -2,11 +2,11 @@
   "expo": {
     "name": "Whiteswan TV News",
     "slug": "whiteswan",
-    "version": "1.0.25",
+    "version": "1.0.30",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
+    "newArchEnabled": false,
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -37,14 +37,14 @@
     "scheme": "whiteswantv",
     "android": {
       "package": "com.whiteswantv.news",
-      "versionCode": 27,
+      "versionCode": 32,
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
         "backgroundColor": "#022A62"
       },
       "adaptiveIcon": {
-        "backgroundColor": "#022A62",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -93,44 +93,6 @@
             "BROWSABLE",
             "DEFAULT"
           ]
-        },
-        {
-          "action": "VIEW",
-          "data": [
-            {
-              "scheme": "upi"
-            },
-            {
-              "scheme": "phonepe"
-            },
-            {
-              "scheme": "ppe"
-            },
-            {
-              "scheme": "tez"
-            },
-            {
-              "scheme": "paytmmp"
-            },
-            {
-              "scheme": "bhim"
-            },
-            {
-              "scheme": "credpay"
-            },
-            {
-              "scheme": "amazonpay"
-            },
-            {
-              "scheme": "supermoney"
-            },
-            {
-              "scheme": "gpay"
-            },
-            {
-              "scheme": "paytm"
-            }
-          ]
         }
       ]
     },
@@ -155,7 +117,7 @@
       [
         "onesignal-expo-plugin",
         {
-          "mode": "development",
+          "mode": "production",
           "smallIcons": [
             "./assets/notification_icon.png"
           ]
@@ -167,7 +129,8 @@
           "android": {
             "compileSdkVersion": 35,
             "targetSdkVersion": 35,
-            "buildToolsVersion": "35.0.0"
+            "buildToolsVersion": "35.0.0",
+            "ndkVersion": "27.1.12297006"
           }
         }
       ]

@@ -17,8 +17,9 @@ export const NetworkProvider = ({ children }) => {
   const verifyConnection = useCallback(async () => {
     try {
       const state = await NetInfo.fetch();
-      // On real devices and emulators, isConnected and isInternetReachable give network status
-      const offline = state.isConnected === false || state.isInternetReachable === false;
+      // Only treat as strictly offline if device has no connection
+      // isInternetReachable can be null or false in sandbox/emulator/review environments
+      const offline = state.isConnected === false;
       setIsConnected(!offline);
       setIsOffline(offline);
       return !offline;
@@ -34,7 +35,8 @@ export const NetworkProvider = ({ children }) => {
 
     // Subscribe to network changes
     const unsubscribe = NetInfo.addEventListener((state) => {
-      const offline = state.isConnected === false || state.isInternetReachable === false;
+      // Only mark offline if isConnected is explicitly false
+      const offline = state.isConnected === false;
       setIsConnected(!offline);
       setIsOffline(offline);
     });
