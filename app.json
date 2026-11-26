@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Whiteswan TV News",
+    "name": "Whiteswan TV News App",
     "slug": "whiteswan",
-    "version": "1.0.35",
+    "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -36,8 +36,8 @@
     },
     "scheme": "whiteswantv",
     "android": {
-      "package": "com.whiteswantv.news",
-      "versionCode": 37,
+      "package": "com.whiteswantv.newsapp",
+      "versionCode": 1,
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
@@ -142,7 +142,8 @@
             "ndkVersion": "27.1.12297006"
           }
         }
-      ]
+      ],
+      "react-native-iap"
     ],
     "owner": "technical-49s-team",
     "extra": {

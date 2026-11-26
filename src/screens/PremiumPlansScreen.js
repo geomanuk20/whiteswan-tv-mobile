@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,23 +9,28 @@ import {
   ActivityIndicator,
   useWindowDimensions,
   Image,
-  Modal,
+  Platform,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Clipboard from 'expo-clipboard';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useBookmarks } from '../context/BookmarkContext';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
 import {
-  launchPhonePePayment,
-  launchSpecificUpiApp,
-  getUpiPaymentData,
-  createWcPhonePeOrder,
-  PHONEPE_CONFIG,
-} from '../services/phonepeService';
+  initIapConnection,
+  endIapConnection,
+  fetchStoreSubscriptions,
+  getFormattedStorePrice,
+  getSkuForPlanId,
+  purchasePlanWithStore,
+  completeStoreTransaction,
+  restoreStoreSubscriptions,
+  purchaseUpdatedListener,
+  purchaseErrorListener,
+  IAP_SUBSCRIPTION_SKUS,
+} from '../services/iapService';
 
 const encodeAuth = (str) => {
   if (typeof btoa === 'function') {
@@ -92,8 +97,10 @@ export const PremiumPlansScreen = ({ navigation }) => {
   const [selectedPlanId, setSelectedPlanId] = useState('yearly');
   const [processing, setProcessing] = useState(false);
   const [syncingSub, setSyncingSub] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [copiedUpi, setCopiedUpi] = useState(false);
+  const [restoringPurchases, setRestoringPurchases] = useState(false);
+  const [storeSubscriptions, setStoreSubscriptions] = useState([]);
+  const [iapReady, setIapReady] = useState(false);
+  const activePlanRef = useRef(DEFAULT_PLANS[0]);
 
   const isTablet = width >= 768;
   const currentPlan = plans.find((p) => p.id === selectedPlanId) || plans[0] || DEFAULT_PLANS[0];
@@ -219,7 +226,123 @@ export const PremiumPlansScreen = ({ navigation }) => {
   };
 
   const isCurrentPlanPurchased = isPlanPurchased(currentPlan);
-  const upiData = getUpiPaymentData({ plan: currentPlan, user });
+  activePlanRef.current = currentPlan;
+
+  const activateSubscriptionProfile = useCallback(
+    async (planObj, transactionId = '') => {
+      const targetPlan = planObj || activePlanRef.current;
+      const now = new Date();
+      const durationDays =
+        targetPlan.id === 'yearly' ? 365 : targetPlan.id === 'six_month' ? 180 : 30;
+      const expiresAt = new Date(
+        now.getTime() + durationDays * 24 * 60 * 60 * 1000
+      ).toISOString();
+
+      if (isLoggedIn) {
+        await updateProfile({
+          role: 'Premium VIP',
+          isPremium: true,
+          isExpired: false,
+          premiumPlan: targetPlan.name,
+          planPrice: targetPlan.price,
+          paymentGateway: Platform.OS === 'android' ? 'Google Play Billing' : 'App Store IAP',
+          transactionId,
+          subscribedAt: now.toISOString(),
+          expiresAt,
+          durationDays,
+        });
+      }
+    },
+    [isLoggedIn, updateProfile]
+  );
+
+  // Initialize Google Play Billing / StoreKit connection & purchase listeners
+  useEffect(() => {
+    let purchaseUpdateSub = null;
+    let purchaseErrorSub = null;
+    let isMounted = true;
+
+    const setupIAP = async () => {
+      const conn = await initIapConnection();
+      if (!isMounted) return;
+      if (conn.success) {
+        setIapReady(true);
+        const subs = await fetchStoreSubscriptions();
+        if (isMounted && subs.length > 0) {
+          setStoreSubscriptions(subs);
+          // Sync display prices from Google Play / App Store when available
+          setPlans((prev) =>
+            prev.map((p) => {
+              const sku = getSkuForPlanId(p.id);
+              const matched = subs.find((s) => s.productId === sku);
+              const storePrice = getFormattedStorePrice(matched);
+              return storePrice ? { ...p, price: storePrice, storeSku: sku } : { ...p, storeSku: sku };
+            })
+          );
+        }
+      }
+
+      purchaseUpdateSub = purchaseUpdatedListener(async (purchase) => {
+        try {
+          const receipt = purchase?.transactionReceipt || purchase?.purchaseToken;
+          if (!receipt) return;
+
+          await completeStoreTransaction(purchase);
+          const matchedPlan =
+            plans.find((p) => getSkuForPlanId(p.id) === purchase.productId) ||
+            activePlanRef.current;
+
+          await activateSubscriptionProfile(
+            matchedPlan,
+            purchase.transactionId || purchase.orderId || ''
+          );
+
+          if (isMounted) {
+            setProcessing(false);
+            Alert.alert(
+              '🎉 Subscription Activated!',
+              `Your subscription to ${matchedPlan.name} (${matchedPlan.price}) is now active. Enjoy unlimited access across Whiteswan TV News!`,
+              [
+                {
+                  text: 'Explore News',
+                  onPress: () => navigation.goBack(),
+                },
+              ]
+            );
+          }
+        } catch (err) {
+          if (isMounted) {
+            setProcessing(false);
+            Alert.alert(
+              'Activation Error',
+              'Payment succeeded, but updating your membership failed. Please tap "Restore Purchases" below.'
+            );
+          }
+        }
+      });
+
+      purchaseErrorSub = purchaseErrorListener((error) => {
+        if (!isMounted) return;
+        setProcessing(false);
+        if (error?.code === 'E_USER_CANCELLED') {
+          return;
+        }
+        Alert.alert(
+          'Purchase Not Completed',
+          error?.message || 'Unable to complete the Google Play purchase. Please try again.'
+        );
+      });
+    };
+
+    setupIAP();
+
+    return () => {
+      isMounted = false;
+      purchaseUpdateSub?.remove?.();
+      purchaseErrorSub?.remove?.();
+      endIapConnection();
+    };
+  }, [activateSubscriptionProfile, navigation]);
 
   // Instant sync from WordPress website when viewing Plans screen
   useFocusEffect(
@@ -266,45 +389,51 @@ export const PremiumPlansScreen = ({ navigation }) => {
     }
   };
 
-  const handleActivatePremium = async () => {
-    try {
-      setProcessing(true);
-      const now = new Date();
-      const durationDays =
-        currentPlan.id === 'yearly' ? 365 : currentPlan.id === 'six_month' ? 180 : 30;
-      const expiresAt = new Date(
-        now.getTime() + durationDays * 24 * 60 * 60 * 1000
-      ).toISOString();
-
-      if (isLoggedIn) {
-        await updateProfile({
-          role: 'Premium VIP',
-          isPremium: true,
-          isExpired: false,
-          premiumPlan: currentPlan.name,
-          planPrice: currentPlan.price,
-          paymentGateway: 'PhonePe UPI',
-          subscribedAt: now.toISOString(),
-          expiresAt: expiresAt,
-          durationDays: durationDays,
-        });
+  const handleRestorePurchases = async () => {
+    if (!isLoggedIn) {
+      if (showSignInModal) {
+        showSignInModal(
+          'Sign In Required',
+          'Please sign in first so your restored subscription can be linked to your profile.'
+        );
+      } else {
+        navigation.navigate('Login');
       }
+      return;
+    }
 
-      setShowPaymentModal(false);
-      Alert.alert(
-        '🎉 Payment Verified & Activated!',
-        `Your subscription to ${currentPlan.name} (${currentPlan.price}) is active. Enjoy unlimited access across Whiteswan TV News!`,
-        [
-          {
-            text: 'Explore News',
-            onPress: () => navigation.goBack(),
-          },
-        ]
-      );
+    try {
+      setRestoringPurchases(true);
+      const activePurchases = await restoreStoreSubscriptions();
+      if (activePurchases.length > 0) {
+        const latest = activePurchases[0];
+        const matchedPlan =
+          plans.find((p) => getSkuForPlanId(p.id) === latest.productId) ||
+          (latest.productId === IAP_SUBSCRIPTION_SKUS.monthly ? DEFAULT_PLANS[1] : DEFAULT_PLANS[0]);
+
+        await activateSubscriptionProfile(
+          matchedPlan,
+          latest.transactionId || latest.orderId || ''
+        );
+
+        Alert.alert(
+          '🎉 Purchases Restored',
+          `Your ${matchedPlan.name} subscription has been restored!`,
+          [{ text: 'Explore News', onPress: () => navigation.goBack() }]
+        );
+      } else {
+        Alert.alert(
+          'No Active Store Subscription',
+          'No active Google Play subscription was found for this Google account.'
+        );
+      }
     } catch (err) {
-      Alert.alert('Activation Error', 'Could not update membership status. Please try again.');
+      Alert.alert(
+        'Restore Failed',
+        err?.message || 'Could not verify purchases with the store right now.'
+      );
     } finally {
-      setProcessing(false);
+      setRestoringPurchases(false);
     }
   };
 
@@ -348,70 +477,36 @@ export const PremiumPlansScreen = ({ navigation }) => {
       return;
     }
 
-    // 2. Create WooCommerce PhonePe Order & Launch Payment
+    // 2. Launch Google Play Billing / App Store IAP
     try {
       setProcessing(true);
-
-      const wcOrder = await createWcPhonePeOrder({
-        plan: currentPlan,
-        user,
-      });
-
-      if (wcOrder?.success && wcOrder?.paymentUrl) {
-        setProcessing(false);
-        navigation.navigate('WebExtras', {
-          url: wcOrder.paymentUrl,
-          title: 'PhonePe Payment',
-          isPhonePeCheckout: true,
-          wpCookies: user?.wpCookies || '',
-        });
-        return;
+      if (!iapReady) {
+        const conn = await initIapConnection();
+        if (!conn.success) {
+          throw new Error(
+            conn.error || 'Store billing is only available in a Play Store / production build.'
+          );
+        }
+        setIapReady(true);
       }
 
-      // Fallback: Direct PhonePe / UPI App intent
-      const result = await launchPhonePePayment({
-        plan: currentPlan,
-        user,
-      });
-
-      if (result.success) {
-        Alert.alert(
-          'PhonePe Payment Initiated',
-          'Complete the payment in your UPI app. Once completed, tap below to activate your Premium membership.',
-          [
-            {
-              text: 'I Have Completed Payment',
-              onPress: () => handleActivatePremium(),
-            },
-            {
-              text: 'Cancel',
-              style: 'cancel',
-            },
-          ]
-        );
-      } else {
-        setShowPaymentModal(true);
+      const sku = getSkuForPlanId(currentPlan.id);
+      let storeSub = storeSubscriptions.find((s) => s.productId === sku);
+      if (!storeSub) {
+        const latestSubs = await fetchStoreSubscriptions();
+        setStoreSubscriptions(latestSubs);
+        storeSub = latestSubs.find((s) => s.productId === sku);
       }
+
+      await purchasePlanWithStore(sku, storeSub);
     } catch (err) {
-      setShowPaymentModal(true);
-    } finally {
       setProcessing(false);
-    }
-  };
-
-  const handleCopyUpi = async () => {
-    await Clipboard.setStringAsync(PHONEPE_CONFIG.upiVpa);
-    setCopiedUpi(true);
-    setTimeout(() => setCopiedUpi(false), 2500);
-  };
-
-  const handleLaunchUpi = async (url) => {
-    const res = await launchSpecificUpiApp(url);
-    if (!res.success) {
-      Alert.alert(
-        'App Not Found',
-        'Could not open the selected payment app. Please copy the UPI ID or use any UPI app on your phone.'
-      );
+      if (err?.code !== 'E_USER_CANCELLED') {
+        Alert.alert(
+          'Billing Unavailable',
+          err?.message || 'Could not start Google Play checkout. Please try again.'
+        );
+      }
     }
   };
 
@@ -743,195 +838,24 @@ export const PremiumPlansScreen = ({ navigation }) => {
             <Text style={[styles.secureText, { color: colors.textSecondary }]}>
               {isAlreadyPremium
                 ? 'Active Premium Member • 1 Plan Allowed at a Time'
-                : 'Secure PhonePe & UPI Payment • 100% Safe'}
+                : 'Secure Google Play Billing • UPI, Cards & NetBanking Supported'}
             </Text>
           </View>
+
+          {!isAlreadyPremium && (
+            <TouchableOpacity
+              onPress={handleRestorePurchases}
+              disabled={restoringPurchases}
+              style={{ marginTop: 10, alignItems: 'center', paddingVertical: 6 }}
+              activeOpacity={0.7}
+            >
+              <Text style={{ color: COLORS.primary, fontSize: 13, fontWeight: '600' }}>
+                {restoringPurchases ? 'Checking Play Store...' : 'Restore Purchases'}
+              </Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
-
-      {/* Native In-App PhonePe / UPI Payment Modal */}
-      <Modal
-        visible={showPaymentModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowPaymentModal(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View
-            style={[
-              styles.modalSheet,
-              { backgroundColor: colors.card, borderColor: colors.border },
-            ]}
-          >
-            {/* Sheet Handle */}
-            <View style={styles.sheetHandle} />
-
-            {/* Header */}
-            <View style={styles.modalHeader}>
-              <View style={styles.modalHeaderTitleRow}>
-                <View style={styles.phonepeBadge}>
-                  <Ionicons name="phone-portrait-outline" size={18} color="#5F259F" />
-                </View>
-                <View>
-                  <Text style={[styles.modalTitle, { color: colors.text }]}>
-                    PhonePe / UPI Gateway
-                  </Text>
-                  <Text style={[styles.modalSub, { color: colors.textSecondary }]}>
-                    {currentPlan.name} • {currentPlan.price}
-                  </Text>
-                </View>
-              </View>
-              <TouchableOpacity
-                style={styles.modalCloseBtn}
-                onPress={() => setShowPaymentModal(false)}
-              >
-                <Ionicons name="close" size={20} color={colors.textSecondary} />
-              </TouchableOpacity>
-            </View>
-
-            {/* Amount Summary Card */}
-            <View
-              style={[
-                styles.amountCard,
-                { backgroundColor: isDarkMode ? '#12121A' : '#F4F7FB' },
-              ]}
-            >
-              <View>
-                <Text style={[styles.amountLabel, { color: colors.textSecondary }]}>
-                  Total Amount to Pay
-                </Text>
-                <Text style={[styles.amountValue, { color: colors.text }]}>
-                  {currentPlan.price}
-                </Text>
-              </View>
-              <View style={styles.secureBadge}>
-                <Ionicons name="shield-checkmark" size={14} color="#10B981" />
-                <Text style={styles.secureBadgeText}>Verified Merchant</Text>
-              </View>
-            </View>
-
-            {/* Quick App Launchers */}
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Select Payment App
-            </Text>
-            <View style={styles.upiGrid}>
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#5F259F' }]}
-                onPress={() => handleLaunchUpi(upiData.phonePeUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="flash" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>PhonePe</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#1A73E8' }]}
-                onPress={() => handleLaunchUpi(upiData.gpayUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="logo-google" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>Google Pay</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#00BAF2' }]}
-                onPress={() => handleLaunchUpi(upiData.paytmUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="wallet-outline" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>Paytm</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#111827' }]}
-                onPress={() => handleLaunchUpi(upiData.credUrl || upiData.genericUpiUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="card-outline" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>CRED</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#FF9900' }]}
-                onPress={() => handleLaunchUpi(upiData.amazonPayUrl || upiData.genericUpiUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="cart-outline" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>Amazon Pay</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[styles.upiAppBtn, { backgroundColor: '#059669' }]}
-                onPress={() => handleLaunchUpi(upiData.genericUpiUrl)}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="qr-code-outline" size={18} color="#FFFFFF" />
-                <Text style={styles.upiAppBtnText}>Other UPI</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Payee UPI ID Box */}
-            <View
-              style={[
-                styles.upiIdBox,
-                {
-                  backgroundColor: isDarkMode ? '#14141E' : '#FFFFFF',
-                  borderColor: colors.border,
-                },
-              ]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.upiIdLabel, { color: colors.textSecondary }]}>
-                  Merchant UPI ID
-                </Text>
-                <Text style={[styles.upiIdText, { color: colors.text }]}>
-                  {PHONEPE_CONFIG.upiVpa}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={[
-                  styles.copyBtn,
-                  copiedUpi && { backgroundColor: '#059669' },
-                ]}
-                onPress={handleCopyUpi}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={copiedUpi ? 'checkmark' : 'copy-outline'}
-                  size={15}
-                  color="#FFFFFF"
-                />
-                <Text style={styles.copyBtnText}>
-                  {copiedUpi ? 'Copied' : 'Copy'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Verification Button */}
-            <TouchableOpacity
-              style={[
-                styles.activateVipBtn,
-                { backgroundColor: COLORS.primary },
-                processing && { opacity: 0.7 },
-              ]}
-              onPress={handleActivatePremium}
-              disabled={processing}
-              activeOpacity={0.85}
-            >
-              {processing ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <>
-                  <Ionicons name="checkmark-done-circle" size={20} color="#FFFFFF" />
-                  <Text style={styles.activateVipBtnText}>
-                    I Have Paid • Activate Premium Access
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
     </View>
   );
 };
