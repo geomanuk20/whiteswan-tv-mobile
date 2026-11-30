@@ -36,14 +36,6 @@ export const Header = ({ onSearchPress, onPremiumPress, onProfilePress }) => {
     }
   };
 
-  const handlePremiumPress = () => {
-    if (onPremiumPress) {
-      onPremiumPress();
-    } else {
-      navigation.navigate('PremiumPlans');
-    }
-  };
-
   return (
     <ImageBackground
       source={require('../../assets/header-bg.png')}
@@ -77,39 +69,6 @@ export const Header = ({ onSearchPress, onPremiumPress, onProfilePress }) => {
 
           {/* Action Buttons */}
           <View style={styles.actions}>
-            {/* Premium Badge for Subscribed User OR Subscribe Button */}
-            {user?.isPremium || user?.role === 'Premium VIP' ? (
-              <TouchableOpacity
-                onPress={handlePremiumPress}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={['#00A3E8', '#0077B6']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.vipBadgeButton}
-                >
-                  <Ionicons name="diamond" size={13} color="#FFFFFF" />
-                  <Text style={styles.vipBadgeText}>Premium</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity
-                onPress={handlePremiumPress}
-                activeOpacity={0.85}
-              >
-                <LinearGradient
-                  colors={['#00A3E8', '#0284C7']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.subscribeIconButton}
-                >
-                  <Ionicons name="diamond" size={13} color="#FFFFFF" />
-                  <Text style={styles.subscribeIconText}>Premium</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            )}
-
             {/* Search Button */}
             {onSearchPress && (
               <TouchableOpacity

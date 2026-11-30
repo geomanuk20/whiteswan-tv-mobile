@@ -233,18 +233,8 @@ export const ProfileScreen = ({ navigation }) => {
       } else if (res?.success && !res?.isPremium) {
         Alert.alert(
           'No Active Website Subscription',
-          'We checked whiteswantvnews.com for your account, but no active subscription order was found.\n\nIf you recently subscribed, please ensure payment is complete or that you signed in with the same email.',
-          [
-            {
-              text: 'View Premium Plans',
-              onPress: () => navigation.navigate('PremiumPlans'),
-            },
-            {
-              text: 'Manage on Website',
-              onPress: () => Linking.openURL('https://whiteswantvnews.com/my-account/subscriptions/'),
-            },
-            { text: 'Close', style: 'cancel' },
-          ]
+          'We checked whiteswantvnews.com for your account, but no active subscription order was found.',
+          [{ text: 'Close', style: 'cancel' }]
         );
       } else {
         Alert.alert('Notice', res?.message || 'Could not sync subscription at this time.');
@@ -1124,28 +1114,6 @@ export const ProfileScreen = ({ navigation }) => {
                     </View>
                   </View>
 
-                  {/* Upgrade / Change Plan Button */}
-                  <TouchableOpacity
-                    style={[
-                      styles.managePlanBtn,
-                      {
-                        backgroundColor: isDarkMode ? '#0C2744' : '#E0F2FE',
-                        borderColor: isDarkMode ? '#0284C7' : '#7DD3FC',
-                      },
-                    ]}
-                    onPress={() => navigation.navigate('PremiumPlans')}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      style={[
-                        styles.managePlanBtnText,
-                        { color: isDarkMode ? '#7DD3FC' : '#0284C7' },
-                      ]}
-                    >
-                      {subDetails.isExpired ? 'Renew Subscription Now' : 'View Premium Membership'}
-                    </Text>
-                    <Ionicons name="arrow-forward" size={14} color={isDarkMode ? '#7DD3FC' : '#0284C7'} />
-                  </TouchableOpacity>
                 </View>
               </View>
             )}
@@ -1236,16 +1204,9 @@ export const ProfileScreen = ({ navigation }) => {
                 <Text style={{ color: colors.text, fontSize: 15, fontWeight: '700' }}>
                   No orders recorded yet
                 </Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 4, marginBottom: 14 }}>
-                  All your past digital invoices, payments, and Premium plan purchases appear here.
+                <Text style={{ color: colors.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 4 }}>
+                  Your past orders and activity appear here.
                 </Text>
-                <TouchableOpacity
-                  style={[styles.loginBtn, { backgroundColor: COLORS.primary, paddingHorizontal: 20, paddingVertical: 10 }]}
-                  onPress={() => navigation.navigate('PremiumPlans')}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.loginBtnText}>Browse Premium Plans</Text>
-                </TouchableOpacity>
               </View>
             )}
           </View>

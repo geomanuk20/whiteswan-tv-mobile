@@ -236,10 +236,6 @@ class NotificationService {
           return { screen: 'MainTabs', params: { screen: 'Saved' } };
         }
 
-        if (cleanPath === 'premium' || cleanPath === 'pricing' || cleanPath === 'subscribe') {
-          return { screen: 'PremiumPlans' };
-        }
-
         // Article slug
         if (
           lastSegment !== 'wp-admin' &&

@@ -278,7 +278,6 @@ export const HomeScreen = ({ navigation }) => {
       <Header
         onSearchPress={handleSearchPress}
         onProfilePress={() => navigation.navigate('Account')}
-        onPremiumPress={() => navigation.navigate('PremiumPlans')}
       />
 
       {loading ? (

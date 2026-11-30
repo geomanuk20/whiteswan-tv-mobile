@@ -224,14 +224,9 @@ export const ArticleDetailScreen = ({ route, navigation }) => {
             resizeMode="cover"
             onError={() => setImgError(true)}
           />
-          <View
-            style={[
-              styles.categoryBadge,
-              post.isPremium && { backgroundColor: COLORS.primary },
-            ]}
-          >
+          <View style={styles.categoryBadge}>
             <Text style={styles.categoryBadgeText}>
-              {post.isPremium ? 'PREMIUM' : post.categoryName}
+              {post.categoryName}
             </Text>
           </View>
         </View>
@@ -315,137 +310,21 @@ export const ArticleDetailScreen = ({ route, navigation }) => {
             </TouchableOpacity>
           </View>
 
-          {/* HTML Article Content / Paywall Gating */}
-          {post.isPremium && !isVipUser ? (
-            /* --- Paywall Gate: Free / Guest Reader --- */
-            <View style={styles.paywallWrapper}>
-              {/* Preview 1st paragraph showing with blur fade overlay over the bottom lines */}
-              <View style={styles.previewContainer}>
-                <View style={styles.previewContent}>
-                  <HtmlReader
-                    html={getPreviewHtml()}
-                    fontSize={baseFontSize}
-                  />
-                </View>
-                {/* Smooth Fade / Blur Gradient Overlay into Background */}
-                <LinearGradient
-                  colors={[
-                    isDarkMode ? 'rgba(0, 0, 0, 0)' : 'rgba(244, 248, 252, 0)',
-                    isDarkMode ? 'rgba(0, 0, 0, 0.65)' : 'rgba(244, 248, 252, 0.75)',
-                    isDarkMode ? 'rgba(0, 0, 0, 0.95)' : 'rgba(244, 248, 252, 0.95)',
-                    isDarkMode ? '#000000' : '#F4F8FC',
-                  ]}
-                  style={styles.previewGradientOverlay}
-                  pointerEvents="none"
-                />
-              </View>
-
-              {/* Paywall Lock Card */}
-              <View
-                style={[
-                  styles.paywallCard,
-                  {
-                    backgroundColor: isDarkMode ? '#0F172A' : '#F8FAFC',
-                    borderColor: COLORS.primary,
-                  },
-                ]}
-              >
-                <View style={styles.paywallIconBadge}>
-                  <Ionicons name="lock-closed" size={26} color={COLORS.primary} />
-                </View>
-
-                <View style={styles.paywallTagBadge}>
-                  <Text style={styles.paywallTagText}>PREMIUM STORY</Text>
-                </View>
-
-                <Text style={[styles.paywallTitle, { color: colors.text }]}>
-                  പ്രീമിയം വരിക്കാർക്ക് മാത്രം
-                </Text>
-
-                <Text style={[styles.paywallSubtitle, { color: colors.textSecondary }]}>
-                  ഈ സമ്പൂർണ്ണ അന്വേഷണാത്മക വാർത്ത വൈറ്റ്സ്വാൻ ടിവി വിഐപി വരിക്കാർക്കായി മാത്രം ലഭ്യമായതാണ്. മൊബൈൽ ആപ്പിലും വെബ്സൈറ്റിലും പൂർണ്ണമായി വായിക്കാൻ ഇപ്പോൾ തന്നെ സബ്‌സ്‌ക്രൈബ് ചെയ്യുക.
-                </Text>
-
-                <TouchableOpacity
-                  style={styles.paywallSubscribeBtn}
-                  onPress={() => navigation.navigate('PremiumPlans')}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.paywallSubscribeBtnText}>
-                    Unlock Full Story
-                  </Text>
-                </TouchableOpacity>
-
-                {!isLoggedIn && (
-                  <View style={styles.paywallFooterLinks}>
-                    <TouchableOpacity
-                      onPress={() => navigation.navigate('Login')}
-                      style={styles.paywallRestoreBtn}
-                    >
-                      <Text style={[styles.paywallRestoreBtnText, { color: COLORS.primary }]}>
-                        Already a Premium Member? Sign In →
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-            </View>
-          ) : (
-            /* --- Full Content: Regular Posts or Subscribed VIP Users --- */
-            <View style={styles.htmlWrapper}>
-              {loading && !post.content ? (
-                <ActivityIndicator
-                  size="large"
-                  color={COLORS.primary}
-                  style={{ marginVertical: 30 }}
-                />
-              ) : (
-                <HtmlReader
-                  html={post.content || `<p>${post.excerpt}</p>`}
-                  fontSize={baseFontSize}
-                />
-              )}
-            </View>
-          )}
-
-          {/* Premium VIP Patron Banner (for non-premium articles) */}
-          {!post.isPremium && !isVipUser && (
-            <TouchableOpacity
-              style={[
-                styles.articlePremiumBox,
-                {
-                  backgroundColor: isDarkMode ? 'rgba(0, 163, 232, 0.12)' : 'rgba(0, 163, 232, 0.08)',
-                  borderColor: '#00A3E8',
-                },
-              ]}
-              onPress={() => navigation.navigate('PremiumPlans')}
-              activeOpacity={0.85}
-            >
-              <View
-                style={[
-                  styles.articlePremiumLogoContainer,
-                  { backgroundColor: isDarkMode ? '#1E293B' : '#FFFFFF' },
-                ]}
-              >
-                <Image
-                  source={require('../../assets/logo.png')}
-                  style={styles.articlePremiumLogo}
-                  resizeMode="contain"
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.articlePremiumTitle, { color: colors.text }]}>
-                  Support Quality Journalism
-                </Text>
-                <Text style={[styles.articlePremiumDesc, { color: colors.textSecondary }]}>
-                  Get unlimited ad-free reading, exclusive investigative reports, and daily premium features.
-                </Text>
-              </View>
-              <View style={styles.articlePremiumBtn}>
-                <Text style={styles.articlePremiumBtnText}>Plans →</Text>
-              </View>
-            </TouchableOpacity>
-          )}
+          {/* HTML Article Content (All articles accessible free) */}
+          <View style={styles.htmlWrapper}>
+            {loading && !post.content ? (
+              <ActivityIndicator
+                size="large"
+                color={COLORS.primary}
+                style={{ marginVertical: 30 }}
+              />
+            ) : (
+              <HtmlReader
+                html={post.content || `<p>${post.excerpt}</p>`}
+                fontSize={baseFontSize}
+              />
+            )}
+          </View>
 
           {/* Author Profile & All Posts Box */}
           <View

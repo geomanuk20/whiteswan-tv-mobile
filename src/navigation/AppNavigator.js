@@ -18,7 +18,6 @@ import { PageDetailScreen } from '../screens/PageDetailScreen';
 import { ProfileScreen } from '../screens/ProfileScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
-import { PremiumPlansScreen } from '../screens/PremiumPlansScreen';
 import { AuthorScreen } from '../screens/AuthorScreen';
 import { COLORS } from '../constants/theme';
 
@@ -171,7 +170,6 @@ export const AppNavigator = () => {
             Account: 'my-account',
           },
         },
-        PremiumPlans: 'premium',
       },
     },
   };
@@ -240,11 +238,6 @@ export const AppNavigator = () => {
           name="Register"
           component={RegisterScreen}
           options={{ animation: 'slide_from_right' }}
-        />
-        <Stack.Screen
-          name="PremiumPlans"
-          component={PremiumPlansScreen}
-          options={{ animation: 'slide_from_bottom', presentation: 'modal' }}
         />
       </Stack.Navigator>
     </NavigationContainer>

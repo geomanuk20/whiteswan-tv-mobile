@@ -84,9 +84,9 @@ export const NewsCard = ({
             colors={['transparent', 'rgba(0,0,0,0.88)']}
             style={styles.heroGradient}
           />
-          <View style={[styles.heroBadge, post.isPremium && { backgroundColor: COLORS.primary }]}>
+          <View style={styles.heroBadge}>
             <Text style={styles.heroBadgeText}>
-              {post.isPremium ? 'PREMIUM' : post.categoryName}
+              {post.categoryName}
             </Text>
           </View>
         </View>
@@ -160,9 +160,9 @@ export const NewsCard = ({
           onError={() => setImgError(true)}
         />
         <View style={styles.gridContent}>
-          <View style={[styles.categoryPill, post.isPremium && { backgroundColor: COLORS.primary }]}>
+          <View style={styles.categoryPill}>
             <Text style={styles.categoryPillText}>
-              {post.isPremium ? 'PREMIUM' : post.categoryName}
+              {post.categoryName}
             </Text>
           </View>
           <Text
@@ -198,16 +198,16 @@ export const NewsCard = ({
           <View
             style={[
               styles.categoryBadgeMini,
-              { backgroundColor: post.isPremium ? COLORS.primary : colors.badgeBg },
+              { backgroundColor: colors.badgeBg },
             ]}
           >
             <Text
               style={[
                 styles.categoryBadgeMiniText,
-                { color: post.isPremium ? '#FFFFFF' : colors.badgeText },
+                { color: colors.badgeText },
               ]}
             >
-              {post.isPremium ? 'PREMIUM' : post.categoryName}
+              {post.categoryName}
             </Text>
           </View>
           <Text style={[styles.timeText, { color: colors.textSecondary }]}>
