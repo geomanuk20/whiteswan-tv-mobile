@@ -9,6 +9,7 @@ import { NetworkProvider } from './src/context/NetworkContext';
 import { OfflineScreen } from './src/components/OfflineScreen';
 import { AppNavigator } from './src/navigation/AppNavigator';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { AnimatedSplash } from './src/components/AnimatedSplash';
 
 // Keep the splash screen visible while app initializes to avoid white flashes
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -33,6 +34,7 @@ function AppContent() {
       <StatusBar style={isDarkMode ? 'light' : 'dark'} />
       <AppNavigator />
       <OfflineScreen />
+      <AnimatedSplash />
     </>
   );
 }

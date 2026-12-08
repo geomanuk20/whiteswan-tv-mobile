@@ -51,7 +51,16 @@ export const BookmarksScreen = ({ navigation }) => {
           },
         ]}
       >
-        <View style={styles.countBadge}>
+        <View style={[styles.countBadge, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
+          {navigation.canGoBack() && (
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              activeOpacity={0.7}
+            >
+              <Ionicons name="arrow-back" size={22} color={colors.text} />
+            </TouchableOpacity>
+          )}
           <Text style={[styles.countText, { color: colors.text }]}>
             {isLoggedIn ? `${bookmarks.length} Saved Article${bookmarks.length === 1 ? '' : 's'}` : 'Saved Articles'}
           </Text>

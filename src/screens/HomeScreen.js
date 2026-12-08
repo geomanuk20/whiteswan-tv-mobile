@@ -38,19 +38,25 @@ export const HomeScreen = ({ navigation }) => {
   const [error, setError] = useState(null);
 
   const isFirstMount = useRef(true);
+  const skipNextFocusRevalidate = useRef(true);
   const appState = useRef(AppState.currentState);
+  const selectedCategoryRef = useRef(selectedCategory);
+  selectedCategoryRef.current = selectedCategory;
+
+  const BREAKING_CACHE_KEY = '@wp_breaking_v6';
 
   // Silent background revalidation without screen flashing or scroll jumping
-  const silentRevalidate = useCallback(async (catId = selectedCategory) => {
+  const silentRevalidate = useCallback(async (catId = selectedCategoryRef.current) => {
     try {
       const [newsData, breakingData] = await Promise.all([
-        fetchPosts({ page: 1, perPage: 12, categoryId: catId, bypassCache: true }),
-        fetchBreakingNews(8),
+        fetchPosts({ page: 1, perPage: 8, categoryId: catId, bypassCache: true }),
+        fetchBreakingNews(6),
       ]);
+
+      if (catId !== selectedCategoryRef.current) return;
 
       if (newsData && Array.isArray(newsData.posts) && newsData.posts.length > 0) {
         setPosts((prevPosts) => {
-          // If category matches, check if posts differ
           const currentFirstId = prevPosts[0]?.id;
           const newFirstId = newsData.posts[0]?.id;
           if (currentFirstId !== newFirstId || prevPosts.length === 0) {
@@ -63,38 +69,57 @@ export const HomeScreen = ({ navigation }) => {
 
       if (Array.isArray(breakingData) && breakingData.length > 0) {
         setBreakingNews(breakingData);
+        AsyncStorage.setItem(BREAKING_CACHE_KEY, JSON.stringify(breakingData)).catch(() => {});
       }
     } catch (e) {
       console.log('Silent revalidate error:', e.message);
     }
-  }, [selectedCategory]);
+  }, []);
 
   // Load initial data (Cache-First + Instant Background Update)
   const loadInitialData = async () => {
-    const cacheKey = `@wp_posts_v6_c${selectedCategory || 'all'}_aall_p1`;
+    const activeCat = selectedCategory;
+    const cacheKey = `@wp_posts_v6_c${activeCat || 'all'}_aall_p1`;
+    let usedCache = false;
+    skipNextFocusRevalidate.current = true;
+
     try {
       setError(null);
 
-      // 1. Show cached posts immediately if available for 0ms instant render
-      if (isFirstMount.current) {
-        const cached = await AsyncStorage.getItem(cacheKey);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed && Array.isArray(parsed.posts) && parsed.posts.length > 0) {
-            setPosts(parsed.posts);
-            setTotalPages(parsed.totalPages || 1);
-            setLoading(false);
-          }
+      // 1. Read cached posts & breaking news in parallel for instant 0ms render
+      const [cachedPostsStr, cachedBreakingStr] = await Promise.all([
+        AsyncStorage.getItem(cacheKey),
+        isFirstMount.current ? AsyncStorage.getItem(BREAKING_CACHE_KEY) : Promise.resolve(null),
+      ]);
+
+      if (cachedBreakingStr) {
+        const parsedBreaking = JSON.parse(cachedBreakingStr);
+        if (Array.isArray(parsedBreaking) && parsedBreaking.length > 0) {
+          setBreakingNews(parsedBreaking);
         }
-      } else {
+      }
+
+      if (cachedPostsStr) {
+        const parsed = JSON.parse(cachedPostsStr);
+        if (parsed && Array.isArray(parsed.posts) && parsed.posts.length > 0) {
+          setPosts(parsed.posts);
+          setTotalPages(parsed.totalPages || 1);
+          setLoading(false);
+          usedCache = true;
+        }
+      }
+
+      if (!usedCache) {
         setLoading(true);
       }
 
-      // 2. Fetch fresh live posts from WordPress server
+      // 2. Fetch fresh live posts from WordPress server (smaller initial payload for faster response)
       const [newsData, breakingData] = await Promise.all([
-        fetchPosts({ page: 1, perPage: 12, categoryId: selectedCategory, bypassCache: true }),
-        fetchBreakingNews(8),
+        fetchPosts({ page: 1, perPage: 8, categoryId: activeCat, bypassCache: true }),
+        fetchBreakingNews(6),
       ]);
+
+      if (activeCat !== selectedCategoryRef.current) return;
 
       if (newsData && Array.isArray(newsData.posts)) {
         setPosts(newsData.posts);
@@ -103,10 +128,11 @@ export const HomeScreen = ({ navigation }) => {
       }
       if (Array.isArray(breakingData)) {
         setBreakingNews(breakingData);
+        AsyncStorage.setItem(BREAKING_CACHE_KEY, JSON.stringify(breakingData)).catch(() => {});
       }
     } catch (err) {
       console.error('Home load error:', err);
-      if (posts.length === 0) {
+      if (!usedCache && posts.length === 0) {
         setError('Unable to fetch latest news. Please check your connection.');
       }
     } finally {
@@ -118,7 +144,11 @@ export const HomeScreen = ({ navigation }) => {
   // Auto-Update on Screen Focus & 30-Second Polling Timer
   useFocusEffect(
     useCallback(() => {
-      silentRevalidate();
+      if (skipNextFocusRevalidate.current) {
+        skipNextFocusRevalidate.current = false;
+      } else {
+        silentRevalidate();
+      }
 
       // Automatically check for new breaking updates every 30 seconds
       const interval = setInterval(() => {
@@ -201,9 +231,22 @@ export const HomeScreen = ({ navigation }) => {
     loadInitialData();
   }, [selectedCategory]);
 
-  const handlePostPress = (post) => {
+  const handlePostPress = useCallback((post) => {
     navigation.navigate('ArticleDetail', { post });
-  };
+  }, [navigation]);
+
+  const renderNewsItem = useCallback(
+    ({ item }) => (
+      <NewsCard
+        post={item}
+        onPress={handlePostPress}
+        variant="compact"
+      />
+    ),
+    [handlePostPress]
+  );
+
+  const keyExtractor = useCallback((item) => item.id.toString(), []);
 
   const handleSearchPress = () => {
     navigation.navigate('Search');
@@ -294,14 +337,12 @@ export const HomeScreen = ({ navigation }) => {
       ) : (
         <FlatList
           data={listPosts}
-          keyExtractor={(item) => item.id.toString()}
-          renderItem={({ item }) => (
-            <NewsCard
-              post={item}
-              onPress={handlePostPress}
-              variant="compact"
-            />
-          )}
+          keyExtractor={keyExtractor}
+          renderItem={renderNewsItem}
+          initialNumToRender={5}
+          maxToRenderPerBatch={5}
+          windowSize={5}
+          removeClippedSubviews
           ListHeaderComponent={renderHeader}
           ListFooterComponent={renderFooter}
           onEndReached={loadMorePosts}

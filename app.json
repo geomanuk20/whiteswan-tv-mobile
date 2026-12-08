@@ -2,7 +2,7 @@
   "expo": {
     "name": "Whiteswan TV News App",
     "slug": "whiteswan",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#022A62"
+      "backgroundColor": "#FFFFFF"
     },
     "ios": {
       "supportsTablet": true,
@@ -37,11 +37,11 @@
     "scheme": "whiteswantv",
     "android": {
       "package": "com.whiteswantv.newsapp",
-      "versionCode": 3,
+      "versionCode": 4,
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
-        "backgroundColor": "#022A62"
+        "backgroundColor": "#FFFFFF"
       },
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
@@ -114,11 +114,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#022A62",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/splash-icon.png",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#022A62"
+            "backgroundColor": "#FFFFFF"
           },
           "imageWidth": 200
         }
@@ -139,7 +139,9 @@
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
             "buildToolsVersion": "36.0.0",
-            "ndkVersion": "27.1.12297006"
+            "ndkVersion": "27.1.12297006",
+            "enableProguardInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true
           }
         }
       ]

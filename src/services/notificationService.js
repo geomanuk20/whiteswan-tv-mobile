@@ -233,7 +233,7 @@ class NotificationService {
         }
 
         if (cleanPath === 'saved' || cleanPath === 'bookmarks') {
-          return { screen: 'MainTabs', params: { screen: 'Saved' } };
+          return { screen: 'Saved' };
         }
 
         // Article slug

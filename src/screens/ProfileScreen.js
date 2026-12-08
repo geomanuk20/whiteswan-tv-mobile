@@ -17,7 +17,8 @@ import {
   Animated,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system';
@@ -42,36 +43,42 @@ const ABOUT_PAGES = [
     id: 'privacy-policy',
     slug: 'privacy-policy',
     title: 'Privacy Policy',
+    icon: 'shield-checkmark-outline',
     url: 'https://whiteswantvnews.com/privacy-policy/',
   },
   {
     id: 'refund-policy',
     slug: 'refund-policy',
     title: 'Refund Policy',
+    icon: 'refresh-circle-outline',
     url: 'https://whiteswantvnews.com/refund-policy/',
   },
   {
     id: 'terms-condition',
     slug: 'terms-of-service',
-    title: 'Terms & condition',
+    title: 'Terms & Conditions',
+    icon: 'document-text-outline',
     url: 'https://whiteswantvnews.com/terms-of-service/',
   },
   {
     id: 'advertise-with-us',
     slug: 'advertise-with-us',
     title: 'Advertise With Us',
+    icon: 'megaphone-outline',
     url: 'https://whiteswantvnews.com/advertise-with-us/',
   },
   {
     id: 'careers',
     slug: 'career',
     title: 'Careers',
+    icon: 'briefcase-outline',
     url: 'https://whiteswantvnews.com/career/',
   },
   {
     id: 'contact-us',
     slug: 'contact-2',
     title: 'Contact Us',
+    icon: 'chatbubble-ellipses-outline',
     url: 'https://whiteswantvnews.com/contact-2/',
   },
 ];
@@ -792,26 +799,32 @@ export const ProfileScreen = ({ navigation }) => {
             </View>
           </View>
         ) : (
-          <View style={[styles.guestCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.guestAvatar}>
-              <Ionicons name="person-outline" size={32} color={colors.textSecondary} />
-            </View>
-            <View style={styles.guestTextContainer}>
-              <Text style={[styles.guestTitle, { color: colors.text }]}>
-                Welcome, Reader
-              </Text>
-              <Text style={[styles.guestSubtitle, { color: colors.textSecondary }]}>
-                Sign in to manage orders, subscriptions, addresses, and account details.
-              </Text>
+          <LinearGradient
+            colors={['#022A62', '#03459C', '#0284C7']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.guestCard}
+          >
+            <View style={styles.guestTopRow}>
+              <View style={styles.guestAvatar}>
+                <Feather name="user" size={26} color="#FFFFFF" />
+              </View>
+              <View style={styles.guestTextContainer}>
+                <Text style={styles.guestTitle}>Welcome, Reader</Text>
+                <Text style={styles.guestSubtitle}>
+                  Sign in to sync your saved stories, manage your profile, and personalize your news.
+                </Text>
+              </View>
             </View>
             <TouchableOpacity
               style={styles.loginBtn}
               onPress={() => navigation.navigate('Login')}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
             >
               <Text style={styles.loginBtnText}>Sign In / Register</Text>
+              <Feather name="arrow-right" size={15} color="#022A62" />
             </TouchableOpacity>
-          </View>
+          </LinearGradient>
         )}
 
         {/* Navigation Tab Bar (Dashboard & Settings) */}
@@ -1574,6 +1587,34 @@ export const ProfileScreen = ({ navigation }) => {
               </Text>
 
               <View style={[styles.cardGroup, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                {/* Saved Articles */}
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem,
+                    {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: colors.border,
+                    },
+                  ]}
+                  onPress={() => navigation.navigate('Saved')}
+                  activeOpacity={0.7}
+                >
+                  <View style={styles.menuLeft}>
+                    <View style={[styles.menuIconCircle, { backgroundColor: isDarkMode ? 'rgba(0, 163, 232, 0.18)' : '#E0F2FE' }]}>
+                      <Ionicons name="bookmark" size={18} color={COLORS.primary} />
+                    </View>
+                    <View>
+                      <Text style={[styles.menuLabel, { color: colors.text }]}>
+                        Saved Articles
+                      </Text>
+                      <Text style={{ fontSize: 11.5, color: colors.textSecondary, marginTop: 1 }}>
+                        View your bookmarked news stories
+                      </Text>
+                    </View>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} />
+                </TouchableOpacity>
+
                 <View style={styles.menuItem}>
                   <View style={styles.menuLeft}>
                     <View style={[styles.menuIconCircle, { backgroundColor: isDarkMode ? '#334155' : '#F1F5F9' }]}>
@@ -1655,11 +1696,19 @@ export const ProfileScreen = ({ navigation }) => {
                       activeOpacity={0.7}
                     >
                       <View style={styles.aboutLinkLeft}>
-                        <Ionicons name="chevron-forward" size={17} color="#00A3E8" />
+                        <View
+                          style={[
+                            styles.aboutIconBox,
+                            { backgroundColor: isDarkMode ? 'rgba(0, 163, 232, 0.16)' : '#F0F9FF' },
+                          ]}
+                        >
+                          <Ionicons name={page.icon || 'document-text-outline'} size={16} color="#0284C7" />
+                        </View>
                         <Text style={[styles.aboutLinkLabel, { color: colors.text }]}>
                           {page.title}
                         </Text>
                       </View>
+                      <Ionicons name="chevron-forward" size={16} color={colors.textSecondary} />
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -2675,11 +2724,16 @@ const styles = StyleSheet.create({
   profileCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: RADIUS.lg,
+    padding: 18,
+    borderRadius: 18,
     borderWidth: 1,
-    marginBottom: 14,
+    marginBottom: 16,
     gap: 16,
+    shadowColor: '#0284C7',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
   },
   avatarContainer: {
     position: 'relative',
@@ -2757,19 +2811,28 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   guestCard: {
+    padding: 18,
+    borderRadius: 20,
+    marginBottom: 18,
+    gap: 16,
+    shadowColor: '#022A62',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.22,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  guestTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    marginBottom: 16,
     gap: 14,
   },
   guestAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(156, 163, 175, 0.15)',
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2777,23 +2840,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   guestTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.2,
   },
   guestSubtitle: {
-    fontSize: 12,
-    marginTop: 2,
+    fontSize: 12.5,
+    lineHeight: 18,
+    color: 'rgba(255, 255, 255, 0.85)',
+    marginTop: 3,
   },
   loginBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: RADIUS.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 14,
   },
   loginBtnText: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
+    color: '#022A62',
+    fontSize: 14,
+    fontWeight: '800',
   },
 
   /* WooCommerce Tab Switcher */
@@ -3116,9 +3187,14 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   cardGroup: {
-    borderRadius: RADIUS.lg,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
 
   /* Address Rows */
@@ -3207,9 +3283,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   menuIconCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 36,
+    height: 36,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -3359,10 +3435,15 @@ const styles = StyleSheet.create({
 
   /* WordPress Website About Section */
   aboutCard: {
-    borderRadius: RADIUS.lg,
+    borderRadius: 18,
     borderWidth: 1,
     overflow: 'hidden',
     marginBottom: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
   aboutHeaderBox: {
     paddingHorizontal: 16,
@@ -3412,8 +3493,15 @@ const styles = StyleSheet.create({
   aboutLinkLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     flex: 1,
+  },
+  aboutIconBox: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   aboutLinkLabel: {
     fontSize: 15,

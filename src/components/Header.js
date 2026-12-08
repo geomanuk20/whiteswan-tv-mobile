@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, ImageBackground, useWindowDimensions } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, StyleSheet, TouchableOpacity, Image, useWindowDimensions } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../context/ThemeContext';
@@ -36,20 +35,29 @@ export const Header = ({ onSearchPress, onPremiumPress, onProfilePress }) => {
     }
   };
 
+  const iconColor = isDarkMode ? '#F8FAFC' : '#0B2545';
+  const buttonStyle = [
+    styles.glassIconButton,
+    {
+      backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.09)' : '#F4F8FF',
+      borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.16)' : 'rgba(0, 163, 232, 0.22)',
+      shadowColor: isDarkMode ? '#000000' : '#0284C7',
+      shadowOpacity: isDarkMode ? 0.3 : 0.1,
+    },
+  ];
+
   return (
-    <ImageBackground
-      source={require('../../assets/header-bg.png')}
-      style={styles.headerBg}
-      resizeMode="cover"
+    <View
+      style={[
+        styles.headerBg,
+        {
+          backgroundColor: isDarkMode ? colors.card : '#FFFFFF',
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: colors.border,
+        },
+      ]}
     >
-      <LinearGradient
-        colors={
-          isDarkMode
-            ? ['rgba(4, 12, 28, 0.78)', 'rgba(2, 20, 52, 0.92)']
-            : ['rgba(3, 24, 68, 0.72)', 'rgba(2, 42, 98, 0.88)']
-        }
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+      <View
         style={[
           styles.overlay,
           {
@@ -72,19 +80,19 @@ export const Header = ({ onSearchPress, onPremiumPress, onProfilePress }) => {
             {/* Search Button */}
             {onSearchPress && (
               <TouchableOpacity
-                style={styles.glassIconButton}
+                style={buttonStyle}
                 onPress={onSearchPress}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
               >
-                <Ionicons name="search" size={18} color="#FFFFFF" />
+                <Feather name="search" size={17} color={iconColor} />
               </TouchableOpacity>
             )}
 
             {/* Account / Profile Button */}
             <TouchableOpacity
-              style={styles.glassIconButton}
+              style={buttonStyle}
               onPress={handleAccountPress}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
             >
               {isLoggedIn && user?.avatar && !imgError ? (
                 <Image
@@ -97,30 +105,30 @@ export const Header = ({ onSearchPress, onPremiumPress, onProfilePress }) => {
                   onError={() => setImgError(true)}
                 />
               ) : (
-                <Ionicons
-                  name="person"
-                  size={18}
-                  color="#FFFFFF"
+                <Feather
+                  name="user"
+                  size={17}
+                  color={iconColor}
                 />
               )}
             </TouchableOpacity>
 
             {/* Dark / Light Toggle */}
             <TouchableOpacity
-              style={styles.glassIconButton}
+              style={buttonStyle}
               onPress={toggleTheme}
-              activeOpacity={0.7}
+              activeOpacity={0.75}
             >
-              <Ionicons
-                name={isDarkMode ? 'sunny' : 'moon'}
-                size={18}
-                color={isDarkMode ? '#FCD34D' : '#FFFFFF'}
+              <Feather
+                name={isDarkMode ? 'sun' : 'moon'}
+                size={17}
+                color={isDarkMode ? '#FBBF24' : '#0284C7'}
               />
             </TouchableOpacity>
           </View>
         </View>
-      </LinearGradient>
-    </ImageBackground>
+      </View>
+    </View>
   );
 };
 
@@ -142,6 +150,8 @@ const styles = StyleSheet.create({
   brandContainer: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    marginRight: 8,
   },
   actions: {
     flexDirection: 'row',
@@ -191,18 +201,18 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
   },
   glassIconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: RADIUS.full,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: '#F4F8FF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.38)',
+    borderColor: 'rgba(0, 163, 232, 0.22)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
+    shadowColor: '#0284C7',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
     elevation: 2,
   },
   headerAvatar: {

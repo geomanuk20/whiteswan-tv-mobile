@@ -29,6 +29,7 @@ import { COLORS, SPACING, RADIUS } from '../constants/theme';
 
 if (
   Platform.OS === 'android' &&
+  !global?.nativeFabricUIManager &&
   UIManager.setLayoutAnimationEnabledExperimental
 ) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
