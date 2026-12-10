@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   View,
   FlatList,
@@ -260,47 +260,50 @@ export const HomeScreen = ({ navigation }) => {
   const heroPost = posts.length > 0 ? posts[0] : null;
   const listPosts = posts.length > 1 ? posts.slice(1) : [];
 
-  const renderHeader = () => (
-    <View>
-      {/* Scrollable Divider Line - Automatically hides when scrolling */}
-      <View
-        style={[
-          styles.topDividerLine,
-          { backgroundColor: isDarkMode ? '#334155' : '#D1D5DB' },
-        ]}
-      />
-
-      {/* Breaking News Marquee */}
-      {breakingNews.length > 0 && (
-        <BreakingNewsTicker
-          items={breakingNews}
-          onPressItem={handlePostPress}
+  const headerElement = useMemo(
+    () => (
+      <View>
+        {/* Scrollable Divider Line - Automatically hides when scrolling */}
+        <View
+          style={[
+            styles.topDividerLine,
+            { backgroundColor: isDarkMode ? '#334155' : '#D1D5DB' },
+          ]}
         />
-      )}
 
-      {/* Category Pills Bar */}
-      <CategoryPills
-        selectedCategory={selectedCategory}
-        onSelectCategory={handleSelectCategory}
-      />
+        {/* Breaking News Marquee */}
+        {breakingNews.length > 0 && (
+          <BreakingNewsTicker
+            items={breakingNews}
+            onPressItem={handlePostPress}
+          />
+        )}
 
-      {/* Hero Post */}
-      {heroPost && (
-        <NewsCard
-          post={heroPost}
-          onPress={handlePostPress}
-          variant="hero"
+        {/* Category Pills Bar */}
+        <CategoryPills
+          selectedCategory={selectedCategory}
+          onSelectCategory={handleSelectCategory}
         />
-      )}
 
-      {posts.length > 1 && (
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>
-            Latest Updates
-          </Text>
-        </View>
-      )}
-    </View>
+        {/* Hero Post */}
+        {heroPost && (
+          <NewsCard
+            post={heroPost}
+            onPress={handlePostPress}
+            variant="hero"
+          />
+        )}
+
+        {posts.length > 1 && (
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>
+              Latest Updates
+            </Text>
+          </View>
+        )}
+      </View>
+    ),
+    [isDarkMode, breakingNews, handlePostPress, selectedCategory, heroPost, posts.length, colors.text]
   );
 
   const renderFooter = () => {
@@ -343,7 +346,7 @@ export const HomeScreen = ({ navigation }) => {
           maxToRenderPerBatch={5}
           windowSize={5}
           removeClippedSubviews
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={headerElement}
           ListFooterComponent={renderFooter}
           onEndReached={loadMorePosts}
           onEndReachedThreshold={0.5}

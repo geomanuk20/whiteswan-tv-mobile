@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Image } from 'react-native';
+import { View, Text, StyleSheet, Pressable, Animated, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
 import { COLORS, SPACING, RADIUS } from '../constants/theme';
@@ -48,12 +48,15 @@ export const BreakingNewsTicker = ({ items = [], onPressItem }) => {
 
   if (!items || items.length === 0) return null;
 
-  const currentItem = items[currentIndex];
+  const currentItem = items[currentIndex % items.length];
 
   return (
-    <TouchableOpacity
-      style={[styles.container, { backgroundColor: colors.badgeBg, borderColor: colors.border }]}
-      activeOpacity={0.85}
+    <Pressable
+      style={({ pressed }) => [
+        styles.container,
+        { backgroundColor: colors.badgeBg, borderColor: colors.border },
+        pressed && { opacity: 0.85 },
+      ]}
       onPress={() => onPressItem && onPressItem(currentItem)}
     >
       {/* Large Article Thumbnail Image */}
@@ -97,7 +100,7 @@ export const BreakingNewsTicker = ({ items = [], onPressItem }) => {
       </View>
 
       <Ionicons name="chevron-forward" size={18} color={colors.textSecondary} style={{ marginRight: 4 }} />
-    </TouchableOpacity>
+    </Pressable>
   );
 };
 

@@ -13,7 +13,8 @@ import {
   Alert,
   useWindowDimensions,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -53,53 +54,90 @@ export const LoginScreen = ({ navigation }) => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      {/* Top Header Bar */}
-      <View
-        style={[
-          styles.topBar,
-          {
-            paddingTop: Math.max(insets.top, 12) + 4,
-            borderBottomColor: colors.border,
-            backgroundColor: colors.card,
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="close" size={24} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={[styles.topBarTitle, { color: colors.text }]}>Sign In</Text>
-        <View style={{ width: 36 }} />
-      </View>
-
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1 }}
       >
         <ScrollView
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[
-            styles.scrollContent,
-            isTablet && styles.tabletContent,
-          ]}
+          bounces={false}
+          contentContainerStyle={{ flexGrow: 1, paddingBottom: 36 }}
         >
-          {/* Logo & Welcome */}
-          <View style={styles.brandHeader}>
-            <Image
-              source={require('../../assets/logo.png')}
-              style={styles.logo}
-              resizeMode="contain"
+          {/* Premium Gradient Hero Backdrop with Square Logo Card */}
+          <LinearGradient
+            colors={['#022A62', '#03459C', '#0284C7']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[
+              styles.heroBackdrop,
+              { paddingTop: Math.max(insets.top, 14) + 8 },
+            ]}
+          >
+            {/* Subtle Decorative Glow Rings */}
+            <View
+              style={[
+                styles.decorCircleTop,
+                { backgroundColor: 'rgba(255, 255, 255, 0.08)' },
+              ]}
+              pointerEvents="none"
             />
-            <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+            <View
+              style={[
+                styles.decorCircleBottom,
+                { backgroundColor: 'rgba(255, 255, 255, 0.06)' },
+              ]}
+              pointerEvents="none"
+            />
+
+            {/* Top Action Row */}
+            <View style={styles.heroTopBar}>
+              <TouchableOpacity
+                style={[
+                  styles.closeGlassBtn,
+                  {
+                    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                    borderColor: 'rgba(255, 255, 255, 0.25)',
+                  },
+                ]}
+                onPress={() => navigation.goBack()}
+                activeOpacity={0.75}
+              >
+                <Feather name="x" size={20} color="#FFFFFF" />
+              </TouchableOpacity>
+              <Text style={[styles.heroTopLabel, { color: 'rgba(255, 255, 255, 0.92)' }]}>
+                Account Access
+              </Text>
+              <View style={{ width: 38 }} />
+            </View>
+
+            {/* Square Squircle Logo Card */}
+            <View style={styles.logoSquareCard}>
+              <Image
+                source={require('../../assets/logo.png')}
+                style={styles.logo}
+                resizeMode="contain"
+              />
+            </View>
+
+            <Text style={[styles.heroTitle, { color: '#FFFFFF' }]}>
               Welcome Back
             </Text>
-            <Text style={[styles.welcomeSubtitle, { color: colors.textSecondary }]}>
-              Sign in with your Whiteswan TV website credentials or mobile account.
+            <Text style={[styles.heroSubtitle, { color: 'rgba(255, 255, 255, 0.85)' }]}>
+              Sign in with your Whiteswan TV credentials
             </Text>
-          </View>
+          </LinearGradient>
+
+          {/* Floating Form Card */}
+          <View
+            style={[
+              styles.formCard,
+              {
+                backgroundColor: colors.card,
+                borderColor: colors.border,
+              },
+              isTablet && styles.tabletContent,
+            ]}
+          >
 
           {/* Error Banner */}
           {errorMessage ? (
@@ -188,23 +226,35 @@ export const LoginScreen = ({ navigation }) => {
 
             {/* Submit Button */}
             <TouchableOpacity
-              style={styles.submitBtn}
               onPress={handleLogin}
               disabled={loading}
-              activeOpacity={0.8}
+              activeOpacity={0.85}
+              style={styles.submitBtnWrapper}
             >
-              {loading ? (
-                <ActivityIndicator color="#FFFFFF" size="small" />
-              ) : (
-                <>
-                  <Text style={styles.submitBtnText}>Sign In</Text>
-                  <Ionicons name="arrow-forward" size={18} color="#FFFFFF" />
-                </>
-              )}
+              <LinearGradient
+                colors={['#0284C7', '#00A3E8']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.submitBtn}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <>
+                    <Text style={styles.submitBtnText}>Sign In</Text>
+                    <Feather name="arrow-right" size={18} color="#FFFFFF" />
+                  </>
+                )}
+              </LinearGradient>
             </TouchableOpacity>
 
             {/* Register Link */}
-            <View style={styles.registerPromptBox}>
+            <View
+              style={[
+                styles.registerPromptBox,
+                { borderTopColor: isDarkMode ? '#1E293B' : '#E2E8F0' },
+              ]}
+            >
               <Text style={[styles.registerPromptTitle, { color: colors.text }]}>
                 New to Whiteswan TV?
               </Text>
@@ -221,12 +271,13 @@ export const LoginScreen = ({ navigation }) => {
                 }
                 activeOpacity={0.8}
               >
-                <Ionicons name="person-add-outline" size={16} color={COLORS.primary} />
+                <Feather name="user-plus" size={16} color={COLORS.primary} />
                 <Text style={[styles.createAccountBtnText, { color: COLORS.primary }]}>
                   Create New Account
                 </Text>
               </TouchableOpacity>
             </View>
+          </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -238,53 +289,101 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  topBar: {
+  heroBackdrop: {
+    paddingHorizontal: SPACING.lg,
+    paddingBottom: 56,
+    alignItems: 'center',
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  decorCircleTop: {
+    position: 'absolute',
+    top: -40,
+    right: -40,
+    width: 170,
+    height: 170,
+    borderRadius: 85,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  decorCircleBottom: {
+    position: 'absolute',
+    bottom: -30,
+    left: -50,
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  heroTopBar: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    paddingBottom: 12,
-    borderBottomWidth: 1,
+    marginBottom: 22,
   },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+  closeGlassBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#0284C7',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
-  topBarTitle: {
-    fontSize: 16,
+  heroTopLabel: {
+    fontSize: 14,
     fontWeight: '700',
+    letterSpacing: 0.3,
   },
-  scrollContent: {
-    padding: SPACING.xl,
-    paddingBottom: 40,
+  logoSquareCard: {
+    width: 88,
+    height: 88,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+    marginBottom: 14,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 6,
+  },
+  logo: {
+    width: '100%',
+    height: '100%',
+  },
+  heroTitle: {
+    fontSize: 25,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginBottom: 4,
+  },
+  heroSubtitle: {
+    fontSize: 13.5,
+    textAlign: 'center',
+  },
+  formCard: {
+    marginHorizontal: SPACING.md,
+    marginTop: -28,
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: SPACING.lg,
+    shadowColor: '#022A62',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    elevation: 5,
   },
   tabletContent: {
     maxWidth: 480,
     width: '100%',
     alignSelf: 'center',
-  },
-  brandHeader: {
-    alignItems: 'center',
-    marginVertical: SPACING.lg,
-  },
-  logo: {
-    width: 160,
-    height: 48,
-    marginBottom: 16,
-  },
-  welcomeTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 6,
-  },
-  welcomeSubtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    lineHeight: 20,
-    paddingHorizontal: SPACING.md,
   },
   errorBox: {
     flexDirection: 'row',
@@ -346,20 +445,22 @@ const styles = StyleSheet.create({
   eyeBtn: {
     padding: 6,
   },
+  submitBtnWrapper: {
+    marginTop: 8,
+    borderRadius: 14,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
   submitBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    height: 48,
-    borderRadius: RADIUS.full,
+    height: 50,
+    borderRadius: 14,
     gap: 8,
-    marginTop: 8,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.3,
-    shadowRadius: 5,
-    elevation: 3,
   },
   submitBtnText: {
     color: '#FFFFFF',
