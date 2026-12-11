@@ -50,7 +50,7 @@ export const OfflineScreen = () => {
 
   return (
     <View style={styles.overlay}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" />
+      <StatusBar barStyle="light-content" />
       <SafeAreaView style={styles.container}>
         <View style={styles.content}>
           {/* Ambient / Decorative Phone Illustration Area */}

@@ -37,6 +37,7 @@
     "android": {
       "package": "com.whiteswantv.newsapp",
       "versionCode": 5,
+      "edgeToEdgeEnabled": true,
       "splash": {
         "image": "./assets/splash-icon.png",
         "resizeMode": "contain",
